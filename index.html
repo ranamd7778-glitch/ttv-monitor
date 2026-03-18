@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTV Queue Monitor</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#050a05;--bg2:#080f08;--bg3:#0c140c;--green:#00ff55;--green2:#00cc44;--green3:#009933;--green4:#006622;--green5:#003311;--border:#1a3a1a;--border2:#0f2a0f;--text-dim:#007722;--text-muted:#004411;--amber:#ffaa00;--red:#ff4444;--cyan:#00ffcc;--blue:#44aaff;--font:'Share Tech Mono','Courier New',monospace;--vt:'VT323',monospace}
+body{background:var(--bg);color:var(--green);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:9999}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.topbar{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);border:1px solid var(--border);padding:10px 18px;margin-bottom:14px}
+.dots{display:flex;gap:6px;margin-right:12px}.dot{width:11px;height:11px;border-radius:50%}.dot-r{background:#ff5f57}.dot-y{background:#febc2e}.dot-g{background:#28c840}
+.title{font-family:var(--vt);font-size:22px;letter-spacing:2px}.sub{font-size:10px;color:var(--text-dim);letter-spacing:1px}
+.topbar-r{display:flex;align-items:center;gap:14px}
+#clock{font-size:13px;color:var(--green2);letter-spacing:1px}
+.blink{animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+#login-panel{display:flex;align-items:center;justify-content:center;min-height:60vh}
+.login-box{background:var(--bg2);border:1px solid var(--border);padding:32px;width:100%;max-width:420px}
+.login-box h2{font-family:var(--vt);font-size:26px;color:var(--green);margin-bottom:6px;letter-spacing:2px}
+.login-box p{font-size:11px;color:var(--text-dim);margin-bottom:24px;letter-spacing:1px}
+.form-group{margin-bottom:14px}.form-label{font-size:11px;color:var(--text-dim);letter-spacing:1px;display:block;margin-bottom:6px}
+input[type=text],input[type=password],input[type=number],select{background:var(--bg3);border:1px solid var(--border);color:var(--green);font-family:var(--font);font-size:13px;padding:9px 12px;width:100%;outline:none;transition:border-color .2s;caret-color:var(--green)}
+input:focus,select:focus{border-color:var(--green3)}input::placeholder{color:var(--text-muted)}
+#login-error{color:var(--red);font-size:12px;margin-top:8px;min-height:18px;letter-spacing:1px}
+.btn{background:transparent;border:1px solid var(--border);color:var(--green2);font-family:var(--font);font-size:12px;padding:8px 14px;cursor:pointer;letter-spacing:1px;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--green5);border-color:var(--green3);color:var(--green)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-primary{border-color:var(--green3);color:var(--green)}.btn-primary:hover{background:var(--green4)}
+.btn-danger{border-color:#4a1111;color:var(--red)}.btn-danger:hover{background:#1a0808;border-color:var(--red)}
+.btn-amber{border-color:#4a3300;color:var(--amber)}.btn-amber:hover{background:#1a1000;border-color:var(--amber)}
+.btn-cyan{border-color:#004433;color:var(--cyan)}.btn-cyan:hover{background:#001a11;border-color:var(--cyan)}
+.statsbar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--bg2);border:1px solid var(--border);padding:10px 14px;position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--green3)}
+.stat.amber::before{background:var(--amber)}.stat.cyan::before{background:var(--cyan)}.stat.red::before{background:var(--red)}.stat.blue::before{background:var(--blue)}
+.stat-label{font-size:10px;color:var(--text-dim);letter-spacing:1px;margin-bottom:4px}
+.stat-value{font-family:var(--vt);font-size:22px;color:var(--green)}
+.stat.amber .stat-value{color:var(--amber)}.stat.cyan .stat-value{color:var(--cyan)}.stat.blue .stat-value{color:var(--blue)}
+.controls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.search-wrap{flex:1;min-width:180px;position:relative}
+.search-wrap::before{content:'> ';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--green3);font-size:13px;pointer-events:none}
+.search-wrap input{padding-left:26px}
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border:1px solid;letter-spacing:1px}
+.badge-ok{border-color:var(--green4);color:var(--green3)}.badge-error{border-color:#4a1111;color:var(--red)}
+.badge-scraping{border-color:#4a3300;color:var(--amber);animation:blink .7s step-end infinite}
+.badge-idle{border-color:var(--border);color:var(--text-dim)}
+.table-wrap{border:1px solid var(--border);background:var(--bg2);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead tr{border-bottom:1px solid var(--border);background:var(--bg3)}
+th{color:var(--green2);font-size:12px;padding:10px 16px;text-align:left;letter-spacing:1px;font-weight:normal;cursor:pointer;user-select:none;white-space:nowrap}
+th:hover,th.sorted{color:var(--green)}
+tbody tr{border-bottom:1px solid var(--border2);transition:background .1s}
+tbody tr:hover{background:#0a180a}
+tbody tr.changed{animation:rowFlash .8s ease-out}
+@keyframes rowFlash{0%{background:var(--green5)}100%{background:transparent}}
+tbody tr.inactive td{opacity:.45}
+td{padding:10px 16px;font-size:13px;vertical-align:middle}
+td.pos{color:var(--green2);min-width:90px}td.name{color:var(--green)}
+.tag{display:inline-block;font-size:10px;padding:1px 6px;margin-left:6px;border:1px solid var(--border);color:var(--text-dim);vertical-align:middle}
+.tag.pc{border-color:#1a3a3a;color:var(--cyan)}.tag.img{border-color:#1a3300;color:var(--green3)}
+td.upd{color:var(--text-dim);font-size:12px;min-width:130px;white-space:nowrap}
+td.upd.fresh{color:var(--green2)}
+.progress-bar{height:3px;background:var(--bg3);margin-top:4px;border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--green3);transition:width .4s;border-radius:2px}
+.empty-state{text-align:center;padding:48px;color:var(--text-dim);letter-spacing:1px}
+#settings-panel{background:var(--bg2);border:1px solid var(--border);padding:16px;margin-bottom:14px;display:none}
+#settings-panel.open{display:block}
+.settings-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.settings-title{font-size:12px;color:var(--green2);letter-spacing:1px;border-bottom:1px solid var(--border);padding-bottom:8px}
+.statusbar{background:var(--bg2);border:1px solid var(--border);border-top:none;padding:7px 16px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-dim);letter-spacing:1px;flex-wrap:wrap;gap:8px}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green3);margin-right:6px;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.toasts{position:fixed;bottom:20px;right:20px;z-index:9998;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--green3);color:var(--green2);font-family:var(--font);font-size:12px;padding:10px 16px;letter-spacing:1px;min-width:220px;animation:tIn .2s ease,tOut .3s ease 2.7s forwards}
+.toast.error{border-left-color:var(--red);color:var(--red)}.toast.warn{border-left-color:var(--amber);color:var(--amber)}
+@keyframes tIn{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+@keyframes tOut{to{transform:translateX(20px);opacity:0}}
+@media(max-width:700px){.statsbar{grid-template-columns:1fr 1fr}.settings-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div style="display:flex;align-items:center">
+      <div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div>
+      <div><div class="title">TTV QUEUE MONITOR</div><div class="sub">MICROWORKERS REAL-TIME TRACKER</div></div>
+    </div>
+    <div class="topbar-r">
+      <span id="clock"></span>
+      <span id="login-status" class="badge badge-idle">NOT CONNECTED</span>
+      <button class="btn btn-danger" id="btn-logout" style="display:none" onclick="logout()">[ LOGOUT ]</button>
+      <span class="blink" style="color:var(--green);font-size:16px">█</span>
+    </div>
+  </div>
+
+  <div id="login-panel">
+    <div class="login-box">
+      <h2>[ LOGIN ]</h2>
+      <p>ENTER YOUR MICROWORKERS ACCOUNT</p>
+      <div class="form-group"><label class="form-label">USERNAME / EMAIL</label><input type="text" id="mw-user" placeholder="your@email.com"></div>
+      <div class="form-group"><label class="form-label">PASSWORD</label><input type="password" id="mw-pass" placeholder="••••••••"></div>
+      <button class="btn btn-primary" id="btn-login" onclick="doLogin()" style="width:100%;padding:10px">[ CONNECT TO MICROWORKERS ]</button>
+      <div id="login-error"></div>
+    </div>
+  </div>
+
+  <div id="dashboard" style="display:none">
+    <div class="statsbar">
+      <div class="stat"><div class="stat-label">TOTAL ENTRIES</div><div class="stat-value" id="s-total">0</div></div>
+      <div class="stat cyan"><div class="stat-label">ACTIVE</div><div class="stat-value" id="s-active">0</div></div>
+      <div class="stat amber"><div class="stat-label">AVG PROGRESS</div><div class="stat-value" id="s-avg">0%</div></div>
+      <div class="stat blue"><div class="stat-label">LAST REFRESH</div><div class="stat-value" id="s-refresh" style="font-size:16px">--:--</div></div>
+      <div class="stat"><div class="stat-label">NEXT REFRESH</div><div class="stat-value" id="s-next" style="font-size:16px">--</div></div>
+    </div>
+    <div class="controls">
+      <div class="search-wrap"><input type="text" id="search" placeholder="search entries..." oninput="renderTable()"></div>
+      <select id="filter" onchange="renderTable()">
+        <option value="all">[ALL]</option><option value="active">[ACTIVE]</option>
+        <option value="inactive">[INACTIVE]</option><option value="changed">[CHANGED]</option>
+      </select>
+      <button class="btn btn-primary" onclick="scrapeNow()" id="btn-scrape">[ ↻ REFRESH NOW ]</button>
+      <button class="btn btn-cyan" onclick="toggleSettings()">[ ⚙ SETTINGS ]</button>
+    </div>
+    <div id="settings-panel">
+      <div class="settings-title">[ AUTO-REFRESH SETTINGS ]</div>
+      <div class="settings-grid">
+        <div class="form-group"><label class="form-label">INTERVAL (seconds, min 30)</label><input type="number" id="cfg-interval" min="30" value="60"></div>
+        <div class="form-group"><label class="form-label">AUTO-REFRESH</label><select id="cfg-auto"><option value="true">ENABLED</option><option value="false">DISABLED</option></select></div>
+        <div class="form-group" style="display:flex;align-items:flex-end"><button class="btn btn-primary" onclick="saveSettings()" style="width:100%">[ SAVE SETTINGS ]</button></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th onclick="setSort('pos')" id="th-pos">[Position] <span id="arr-pos"></span></th>
+          <th onclick="setSort('name')" id="th-name">[Camping Name] <span id="arr-name"></span></th>
+          <th onclick="setSort('upd')" id="th-upd">[Update] <span id="arr-upd">▼</span></th>
+          <th style="cursor:default;text-align:right">[Status]</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="statusbar">
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <span><span class="live-dot"></span>LIVE</span>
+        <span id="sb-count">0 entries</span>
+        <span id="sb-status" class="badge badge-idle">IDLE</span>
+      </div>
+      <span id="sb-right" style="color:var(--green4)">AUTO-REFRESH: OFF</span>
+    </div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+<script>
+const API='';
+let sortCol='upd',sortDir=-1,allEntries=[],autoInterval=60,countdown=0,countdownTimer=null,scrapeStatus='idle',isLoggedIn=false;
+
+function updateClock(){const n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-GB',{hour12:false})+' UTC';}
+updateClock();setInterval(updateClock,1000);
+
+async function doLogin(){
+  const u=document.getElementById('mw-user').value.trim();
+  const p=document.getElementById('mw-pass').value.trim();
+  if(!u||!p){setLoginErr('Enter username and password');return;}
+  const btn=document.getElementById('btn-login');
+  btn.disabled=true;btn.textContent='[ CONNECTING... ]';setLoginErr('');
+  try{
+    const r=await fetch(API+'/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();
+    if(d.ok){isLoggedIn=true;showDashboard();toast('CONNECTED: '+u);fetchStatus();fetchData();}
+    else setLoginErr('> '+d.msg);
+  }catch(e){setLoginErr('> Server error: '+e.message);}
+  btn.disabled=false;btn.textContent='[ CONNECT TO MICROWORKERS ]';
+}
+function setLoginErr(m){document.getElementById('login-error').textContent=m;}
+function logout(){isLoggedIn=false;document.getElementById('login-panel').style.display='flex';document.getElementById('dashboard').style.display='none';document.getElementById('btn-logout').style.display='none';document.getElementById('login-status').textContent='NOT CONNECTED';document.getElementById('login-status').className='badge badge-idle';if(countdownTimer)clearInterval(countdownTimer);}
+function showDashboard(){document.getElementById('login-panel').style.display='none';document.getElementById('dashboard').style.display='block';document.getElementById('btn-logout').style.display='inline-block';}
+
+async function scrapeNow(){
+  const btn=document.getElementById('btn-scrape');
+  btn.disabled=true;btn.textContent='[ SCRAPING... ]';
+  try{const r=await fetch(API+'/api/scrape',{method:'POST'});const d=await r.json();if(d.ok){toast('SCRAPING STARTED...');setTimeout(fetchData,3000);setTimeout(fetchData,8000);}else toast(d.msg,'error');}
+  catch(e){toast('Server error','error');}
+  setTimeout(()=>{btn.disabled=false;btn.textContent='[ ↻ REFRESH NOW ]';},6000);
+}
+
+async function fetchData(){
+  try{
+    const r=await fetch(API+'/api/data');const d=await r.json();
+    const oldCount=allEntries.length;
+    allEntries=d.entries||[];
+    const changed=allEntries.filter(e=>e.changed);
+    if(changed.length>0&&oldCount>0)toast(changed.length+' ENTRIES UPDATED!','warn');
+    if(d.last_scraped){const t=new Date(d.last_scraped+'Z');document.getElementById('s-refresh').textContent=t.toLocaleTimeString('en-GB',{hour12:false});}
+    updateScrapeStatus(d.status);renderTable();updateStats();
+  }catch(e){}
+}
+
+async function fetchStatus(){
+  try{
+    const r=await fetch(API+'/api/status');const d=await r.json();
+    autoInterval=d.interval||60;
+    document.getElementById('cfg-interval').value=autoInterval;
+    document.getElementById('cfg-auto').value=d.auto_scrape?'true':'false';
+    document.getElementById('sb-right').textContent='AUTO-REFRESH: '+(d.auto_scrape?'ON ('+autoInterval+'s)':'OFF');
+    document.getElementById('login-status').textContent=d.username||'CONNECTED';
+    document.getElementById('login-status').className='badge badge-ok';
+    updateScrapeStatus(d.scrape_status);
+    if(d.auto_scrape)startCountdown();
+  }catch(e){}
+}
+
+function updateScrapeStatus(s){
+  scrapeStatus=s;const el=document.getElementById('sb-status');
+  const map={scraping:['SCRAPING...','badge-scraping'],ok:['OK','badge-ok'],error:['ERROR','badge-error'],idle:['IDLE','badge-idle']};
+  const [txt,cls]=map[s]||map.idle;el.textContent=txt;el.className='badge '+cls;
+}
+
+function startCountdown(){
+  if(countdownTimer)clearInterval(countdownTimer);
+  countdown=autoInterval;
+  countdownTimer=setInterval(()=>{countdown--;document.getElementById('s-next').textContent=countdown+'s';if(countdown<=0){countdown=autoInterval;fetchData();}},1000);
+}
+
+function toggleSettings(){document.getElementById('settings-panel').classList.toggle('open');}
+async function saveSettings(){
+  const interval=parseInt(document.getElementById('cfg-interval').value)||60;
+  const auto=document.getElementById('cfg-auto').value==='true';
+  try{
+    await fetch(API+'/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({interval,auto_scrape:auto})});
+    autoInterval=interval;
+    document.getElementById('sb-right').textContent='AUTO-REFRESH: '+(auto?'ON ('+interval+'s)':'OFF');
+    toast('SETTINGS SAVED');
+    if(auto)startCountdown();else{if(countdownTimer)clearInterval(countdownTimer);document.getElementById('s-next').textContent='--';}
+  }catch(e){toast('Save failed','error');}
+}
+
+function setSort(col){
+  if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=-1;}
+  ['pos','name','upd'].forEach(c=>{
+    const a=document.getElementById('arr-'+c);const th=document.getElementById('th-'+c);
+    if(a)a.textContent=sortCol===c?(sortDir===1?'▲':'▼'):'';
+    if(th)th.classList.toggle('sorted',sortCol===c);
+  });
+  renderTable();
+}
+
+function timeAgo(ts){if(!ts)return'-';const s=Math.floor((Date.now()-ts)/1000);if(s<10)return'a few seconds ago';if(s<60)return s+' sec ago';const m=Math.floor(s/60);if(m<60)return m+' min ago';const h=Math.floor(m/60);return h<24?h+' hr ago':Math.floor(h/24)+'d ago';}
+function getTag(t){return t==='pc'?'<span class="tag pc">PC</span>':t==='images'?'<span class="tag img">IMG</span>':'';}
+
+function renderTable(){
+  const q=(document.getElementById('search')?.value||'').toLowerCase();
+  const f=document.getElementById('filter')?.value||'all';
+  let list=[...allEntries];
+  if(q)list=list.filter(e=>e.name.toLowerCase().includes(q));
+  if(f==='active')list=list.filter(e=>e.status==='active');
+  if(f==='inactive')list=list.filter(e=>e.status==='inactive');
+  if(f==='changed')list=list.filter(e=>e.changed);
+  list.sort((a,b)=>{
+    if(sortCol==='pos'){const ap=a.cur!=null&&a.tot?a.cur/a.tot:2,bp=b.cur!=null&&b.tot?b.cur/b.tot:2;return(ap-bp)*sortDir;}
+    if(sortCol==='name')return a.name.localeCompare(b.name)*sortDir;
+    return((b.ts||0)-(a.ts||0))*sortDir;
+  });
+  const tbody=document.getElementById('tbody');
+  if(!list.length){tbody.innerHTML='<tr><td colspan="4"><div class="empty-state">NO ENTRIES FOUND — CLICK [ ↻ REFRESH NOW ] TO SCRAPE DATA</div></td></tr>';return;}
+  tbody.innerHTML=list.map(e=>{
+    const pct=e.cur!=null&&e.tot?Math.round(e.cur/e.tot*100):null;
+    const fresh=e.ts&&(Date.now()-e.ts)<30000;
+    return`<tr class="${e.status==='inactive'?'inactive':''} ${e.changed?'changed':''}">
+      <td class="pos">${e.cur!=null?e.cur+'/'+e.tot:'-'}${pct!==null?`<div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>`:''}</td>
+      <td class="name">${e.name}${getTag(e.type)}</td>
+      <td class="upd ${fresh?'fresh':''}">${timeAgo(e.ts)}</td>
+      <td style="text-align:right">
+        <span class="badge ${e.status==='active'?'badge-ok':'badge-idle'}">${e.status.toUpperCase()}</span>
+        ${e.changed?'<span class="badge badge-scraping" style="margin-left:6px">UPDATED</span>':''}
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('sb-count').textContent=list.length+' of '+allEntries.length+' entries';
+}
+
+function updateStats(){
+  const active=allEntries.filter(e=>e.status==='active');
+  document.getElementById('s-total').textContent=allEntries.length;
+  document.getElementById('s-active').textContent=active.length;
+  const avgs=active.filter(e=>e.cur!=null&&e.tot);
+  const avg=avgs.length?Math.round(avgs.reduce((s,e)=>s+e.cur/e.tot*100,0)/avgs.length):0;
+  document.getElementById('s-avg').textContent=avg+'%';
+}
+
+function toast(msg,type){
+  const c=document.getElementById('toasts');const t=document.createElement('div');
+  t.className='toast'+(type?' '+type:'');t.textContent='> '+msg;
+  c.appendChild(t);setTimeout(()=>t.remove(),3100);
+}
+
+document.getElementById('mw-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+// Auto-login check
+(async()=>{
+  try{
+    const r=await fetch(API+'/api/status');const d=await r.json();
+    if(d.logged_in){isLoggedIn=true;showDashboard();autoInterval=d.interval;document.getElementById('cfg-interval').value=autoInterval;document.getElementById('cfg-auto').value=d.auto_scrape?'true':'false';document.getElementById('login-status').textContent=d.username||'CONNECTED';document.getElementById('login-status').className='badge badge-ok';document.getElementById('sb-right').textContent='AUTO-REFRESH: '+(d.auto_scrape?'ON ('+autoInterval+'s)':'OFF');updateScrapeStatus(d.scrape_status);await fetchData();if(d.auto_scrape)startCountdown();}
+  }catch(e){}
+})();
+
+setInterval(()=>{if(isLoggedIn)renderTable();},15000);
+setInterval(async()=>{if(isLoggedIn&&scrapeStatus==='scraping')await fetchData();},5000);
+</script>
+</body>
+</html>
